@@ -19,7 +19,11 @@ jobs:
           dotnet-version: "10.0.x"
 
       - name: Publish
-        run: dotnet publish src/MouseButtons/MouseButtons.csproj -c Release -r win-x64 --self-contained true -o publish
+        shell: pwsh
+        run: |
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          dotnet publish src/MouseButtons/MouseButtons.csproj -c Release -r win-x64 --self-contained true -o publish -p:Version=$version -p:FileVersion="$version.0" -p:AssemblyVersion="$version.0" -p:InformationalVersion=$version
+          Set-Content -Path publish/version.txt -Value $version -Encoding ascii
 
       - name: Install Inno Setup
         run: choco install innosetup --no-progress -y
@@ -33,9 +37,28 @@ jobs:
       - name: Build installer
         shell: pwsh
         run: |
-          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" installer\MouseButtons.iss
+          $version = "${{ github.ref_name }}".TrimStart("v")
+          & "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe" "/DMyAppVersion=$version" installer\MouseButtons.iss
+
+      - name: Package PowerShell payload
+        shell: pwsh
+        run: |
+          $stage = "dist"
+          if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
+          New-Item -ItemType Directory -Force -Path $stage | Out-Null
+          Copy-Item publish\* $stage -Recurse -Force
+          Copy-Item install.ps1, update.ps1, scripts\mousebuttons.ps1, scripts\mousebuttons.cmd $stage -Force
+          if (Test-Path MouseButtons-win-x64.zip) { Remove-Item MouseButtons-win-x64.zip -Force }
+          Compress-Archive -Path "$stage\*" -DestinationPath MouseButtons-win-x64.zip
+          $hash = (Get-FileHash MouseButtons-win-x64.zip -Algorithm SHA256).Hash.ToLowerInvariant()
+          Set-Content -Path checksums.sha256 -Value "$hash  MouseButtons-win-x64.zip" -Encoding ascii
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          files: installer/output/MouseButtons-Setup.exe
+          files: |
+            MouseButtons-win-x64.zip
+            checksums.sha256
+            install.ps1
+            update.ps1
+            installer/output/MouseButtons-Setup.exe

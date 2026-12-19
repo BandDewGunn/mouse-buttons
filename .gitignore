@@ -484,3 +484,7 @@ $RECYCLE.BIN/
 # Local publish and installer artifacts
 installer/output/
 installer/redist/
+publish/
+dist/
+MouseButtons-win-x64.zip
+checksums.sha256

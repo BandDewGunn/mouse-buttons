@@ -1,7 +1,9 @@
 ; Per-user installer. The app starts hidden on logon and opens once after setup.
 
 #define MyAppName "Кнопки мыши"
-#define MyAppVersion "0.0.1"
+#ifndef MyAppVersion
+  #define MyAppVersion "1.0.0"
+#endif
 #define MyAppExeName "MouseButtons.exe"
 #define MyAppId "{{7E4C1A2B-5F83-4D19-9A6E-2B8C0D4F11A3}"
 
