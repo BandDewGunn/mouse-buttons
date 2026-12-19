@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/MouseButtons/MouseButtons.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/MouseButtons.Tests/MouseButtons.Tests.csproj" />
+  </Folder>
+</Solution>
