@@ -1,4 +1,4 @@
-﻿#Requires -Version 5.1
+#Requires -Version 5.1
 <#
 .SYNOPSIS
     Установка, проверка обновлений и обновление «Кнопки мыши» из GitHub.
@@ -348,10 +348,39 @@ function Get-ReleaseAsset {
     return $null
 }
 
+function Read-Utf8Text {
+    param([string]$Path)
+    $bytes = [IO.File]::ReadAllBytes($Path)
+    if ($bytes.Length -ge 3 -and $bytes[0] -eq 0xEF -and $bytes[1] -eq 0xBB -and $bytes[2] -eq 0xBF) {
+        return [Text.Encoding]::UTF8.GetString($bytes, 3, $bytes.Length - 3)
+    }
+    return [Text.Encoding]::UTF8.GetString($bytes)
+}
+
+function Save-Utf8BomText {
+    param(
+        [string]$Path,
+        [string]$Text
+    )
+    $normalized = $Text.TrimStart([char]0xFEFF)
+    [IO.File]::WriteAllText($Path, $normalized, (New-Object System.Text.UTF8Encoding $true))
+}
+
+function Save-ScriptWithBom {
+    param([string]$Path)
+    if (-not (Test-Path $Path)) { return }
+    Save-Utf8BomText -Path $Path -Text (Read-Utf8Text $Path)
+}
+
 function Get-RemoteInstallScript {
     param([string]$Destination)
     $url = "$($script:RawBase)/install.ps1"
-    Invoke-WebRequest -Uri $url -OutFile $Destination -UseBasicParsing -Headers @{ 'User-Agent' = $script:UserAgent }
+    $response = Invoke-WebRequest -Uri $url -UseBasicParsing -Headers @{ 'User-Agent' = $script:UserAgent }
+    $text = $response.Content
+    if ($text -is [byte[]]) {
+        $text = [Text.Encoding]::UTF8.GetString($text)
+    }
+    Save-Utf8BomText -Path $Destination -Text ([string]$text)
 }
 
 function Save-Download {
@@ -1008,6 +1037,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File "%~dp0mousebuttons.ps1" 
 
     if (-not (Test-Path (Join-Path $InstallDir 'mousebuttons.ps1'))) {
         Stop-Installer 'В пакет не попала команда mousebuttons.ps1.'
+    }
+
+    foreach ($name in @('install.ps1', 'update.ps1', 'mousebuttons.ps1')) {
+        Save-ScriptWithBom -Path (Join-Path $InstallDir $name)
     }
 }
 
