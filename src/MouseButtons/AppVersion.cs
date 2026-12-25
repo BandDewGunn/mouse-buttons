@@ -10,7 +10,7 @@ internal static class AppVersion
     {
         var version = Assembly.GetExecutingAssembly().GetName().Version;
         if (version is null)
-            return "2.0.0";
+            return "3.0.0";
 
         return $"{version.Major}.{version.Minor}.{version.Build}";
     }

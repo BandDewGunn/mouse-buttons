@@ -22,6 +22,8 @@ internal sealed class MainForm : Form
     private bool _exiting;
     private bool _pageReady;
     private bool _webStarted;
+    private bool _checkingUpdates;
+    private TaskCompletionSource<string>? _updateChoice;
 
     public MainForm(BindingStore store)
     {
@@ -32,7 +34,7 @@ internal sealed class MainForm : Form
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        Text = "Кнопки мыши " + AppVersion.Current;
+        Text = "Кнопки мыши (" + AppVersion.Current + ")";
         BackColor = Color.Black;
         Icon = AppIcon.Create();
         Controls.Add(_web);
@@ -215,6 +217,18 @@ internal sealed class MainForm : Form
                 return;
             }
 
+            if (type.GetString() == "checkUpdates")
+            {
+                _ = RunUpdateFlowAsync();
+                return;
+            }
+
+            if (type.GetString() is "updatePrimary" or "updateSecondary")
+            {
+                _updateChoice?.TrySetResult(type.GetString()!);
+                return;
+            }
+
             if (type.GetString() != "capture")
                 return;
             if (!root.TryGetProperty("target", out var target))
@@ -249,6 +263,12 @@ internal sealed class MainForm : Form
         {
             if (!ReferenceEquals(_capture, capture))
                 return;
+            if (_keyboard?.ComboMode == true)
+            {
+                _keyboard.AddCapturedKey(scanCode, extended);
+                return;
+            }
+
             AssignCaptured(scanCode, extended);
         };
         capture.Cancelled += () =>
@@ -281,6 +301,18 @@ internal sealed class MainForm : Form
                 return;
             AssignCaptured(scanCode, extended);
         };
+        keyboard.ComboChosen += keys =>
+        {
+            if (!ReferenceEquals(_keyboard, keyboard))
+                return;
+            AssignCombo(keys);
+        };
+        keyboard.ComboModeChanged += enabled =>
+        {
+            if (!ReferenceEquals(_keyboard, keyboard) || _capture is null)
+                return;
+            _capture.ComboMode = enabled;
+        };
         keyboard.Cancelled += () =>
         {
             if (!ReferenceEquals(_keyboard, keyboard))
@@ -294,8 +326,23 @@ internal sealed class MainForm : Form
 
     private void AssignCaptured(uint scanCode, bool extended)
     {
+        AssignBinding(UsKeyNames.FromScan(scanCode, extended));
+    }
+
+    private void AssignCombo(IReadOnlyList<(uint ScanCode, bool Extended)> keys)
+    {
+        if (keys.Count < 2 || keys.Count > KeyBinding.MaxComboKeys)
+            return;
+
+        var binding = KeyBinding.FromKeys(keys
+            .Select(key => UsKeyNames.FromScan(key.ScanCode, key.Extended))
+            .ToArray());
+        AssignBinding(binding);
+    }
+
+    private void AssignBinding(KeyBinding binding)
+    {
         var chosen = _captureSide;
-        var binding = UsKeyNames.FromScan(scanCode, extended);
         EndCapture();
         if (chosen is Side saved)
             _store.Set(saved, binding);
@@ -315,6 +362,110 @@ internal sealed class MainForm : Form
         _keyboard?.Dismiss();
     }
 
+    private async Task RunUpdateFlowAsync()
+    {
+        if (_checkingUpdates)
+            return;
+
+        _checkingUpdates = true;
+        try
+        {
+            PostUpdateUi("Обновление", "Проверка обновлений…", showProgress: false);
+            var result = await UpdateCheck.QueryAsync();
+
+            if (IsDisposed)
+                return;
+
+            if (!result.Ok || !result.UpdateAvailable)
+            {
+                PostUpdateUi("Обновление", result.Message, primary: "Закрыть");
+                await WaitForUpdateChoiceAsync();
+                return;
+            }
+
+            PostUpdateUi(
+                "Обновление",
+                result.Message,
+                primary: "Обновить",
+                secondary: "Позже");
+            if (await WaitForUpdateChoiceAsync() != "updatePrimary")
+                return;
+
+            await ApplyRealUpdateAsync(result);
+        }
+        catch (Exception ex)
+        {
+            if (!IsDisposed)
+            {
+                PostUpdateUi("Обновление", "Не удалось выполнить обновление: " + ex.Message, primary: "Закрыть");
+                await WaitForUpdateChoiceAsync();
+            }
+        }
+        finally
+        {
+            _checkingUpdates = false;
+            _updateChoice = null;
+            PostUpdateUi(visible: false);
+            if (!IsDisposed && _web.CoreWebView2 is not null)
+                _web.CoreWebView2.PostWebMessageAsJson("""{"type":"updatesChecked"}""");
+        }
+    }
+
+    private async Task ApplyRealUpdateAsync(UpdateCheckResult result)
+    {
+        if (string.IsNullOrWhiteSpace(result.DownloadUrl))
+        {
+            PostUpdateUi("Обновление", "В релизе нет файла обновления.", primary: "Закрыть");
+            await WaitForUpdateChoiceAsync();
+            return;
+        }
+
+        var work = Path.Combine(Path.GetTempPath(), "mousebuttons-update-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(work);
+        var zipPath = Path.Combine(work, "MouseButtons-win-x64.zip");
+        var progress = new Progress<int>(value =>
+            PostUpdateUi("Обновление", "Скачивание обновления…", showProgress: true, progress: value));
+        PostUpdateUi("Обновление", "Скачивание обновления…", showProgress: true, progress: 0);
+        await AppUpdate.DownloadAsync(result.DownloadUrl, zipPath, progress, CancellationToken.None);
+
+        PostUpdateUi("Обновление", "Установка версии " + result.LatestVersion + "…", showProgress: true, progress: 100);
+        AppUpdate.StartApplyAndExit(zipPath, AppContext.BaseDirectory);
+        PrepareToClose();
+        Application.Exit();
+    }
+
+    private Task<string> WaitForUpdateChoiceAsync()
+    {
+        _updateChoice = new TaskCompletionSource<string>(TaskCreationOptions.RunContinuationsAsynchronously);
+        return _updateChoice.Task;
+    }
+
+    private void PostUpdateUi(
+        string title = "Обновление",
+        string status = "",
+        bool visible = true,
+        bool showProgress = false,
+        int progress = 0,
+        string? primary = null,
+        string? secondary = null)
+    {
+        if (_web.CoreWebView2 is null)
+            return;
+
+        var payload = new
+        {
+            type = "updateUi",
+            visible,
+            title,
+            status,
+            showProgress,
+            progress,
+            primary,
+            secondary,
+        };
+        _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(payload));
+    }
+
     private void PostState()
     {
         if (!_pageReady || _web.CoreWebView2 is null)
@@ -323,8 +474,8 @@ internal sealed class MainForm : Form
         var current = _store.Current;
         var payload = new
         {
-            front = current.Front is null ? null : new { name = current.Front.Name },
-            rear = current.Rear is null ? null : new { name = current.Rear.Name },
+            front = CaptionState(current.Front),
+            rear = CaptionState(current.Rear),
             capture = _captureSide switch
             {
                 Side.Front => "front",
@@ -335,4 +486,15 @@ internal sealed class MainForm : Form
         _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(payload));
     }
 
+    private static object? CaptionState(KeyBinding? binding)
+    {
+        if (binding is null)
+            return null;
+
+        return new
+        {
+            name = binding.Name,
+            keys = binding.Sequence.Select(key => key.Name).ToArray(),
+        };
+    }
 }

@@ -1,7 +1,17 @@
 const reset = document.getElementById("reset");
+const checkUpdate = document.getElementById("check-update");
+const updatePanel = document.getElementById("update-panel");
+const updateTitle = document.getElementById("update-title");
+const updateStatus = document.getElementById("update-status");
+const updateProgress = document.getElementById("update-progress");
+const updateProgressBar = document.getElementById("update-progress-bar");
+const updatePrimary = document.getElementById("update-primary");
+const updateSecondary = document.getElementById("update-secondary");
 const mouse = document.getElementById("mouse");
 const frontKey = document.getElementById("front-key");
 const rearKey = document.getElementById("rear-key");
+const frontLeader = document.getElementById("front-leader");
+const rearLeader = document.getElementById("rear-leader");
 
 const keyIcons = {
   "Left Win": "win.svg",
@@ -28,75 +38,135 @@ function markSide(pad, capturing) {
   pad.classList.toggle("capturing", capturing);
 }
 
-function placeKey(label, pad, name) {
+function placeKey(label, name) {
   if (!label)
     return;
-  if (!pad || !name) {
+  if (!name) {
     label.hidden = true;
-    label.textContent = "";
+    label.replaceChildren();
+    label.classList.remove("stacked");
+    label.classList.remove("combo");
+    label.style.fontSize = "";
     return;
   }
 
-  const mouseBox = mouse.getBoundingClientRect();
-  const padBox = pad.getBoundingClientRect();
-  const insetX = padBox.width * 0.16;
-  const insetY = padBox.height * 0.18;
-  const width = Math.max(0, padBox.width - insetX * 2);
-  const height = Math.max(0, padBox.height - insetY * 2);
   label.hidden = false;
   label.replaceChildren();
-  label.style.left = `${padBox.left - mouseBox.left + insetX}px`;
-  label.style.top = `${padBox.top - mouseBox.top + insetY}px`;
-  label.style.width = `${width}px`;
-  label.style.height = `${height}px`;
+  label.classList.remove("stacked");
+  label.classList.remove("combo");
+  if (name.includes(" + ")) {
+    label.classList.add("combo");
+    label.textContent = name;
+    label.style.fontSize = "";
+    return;
+  }
   const icon = keyIcons[name];
   if (icon) {
     const image = document.createElement("img");
     image.src = icon;
     image.alt = "";
     image.draggable = false;
-    const size = Math.max(14, Math.min(width, height) * 0.78);
-    image.style.width = `${size}px`;
-    image.style.height = `${size}px`;
+    image.addEventListener("load", () => drawLeaders());
     label.append(image);
     return;
   }
 
-  const arrow = keyArrows[name];
-  if (arrow) {
-    label.textContent = arrow;
-    label.style.fontSize = `${Math.max(14, Math.min(width, height) * 0.78)}px`;
+  const rows = captionRows(name);
+  if (rows) {
+    label.classList.add("stacked");
+    label.style.fontSize = "";
+    let sawPlain = false;
+    let splitAdded = false;
+    for (const row of rows) {
+      if (row.shift && sawPlain && !splitAdded) {
+        const split = document.createElement("div");
+        split.className = "variant-split";
+        label.append(split);
+        splitAdded = true;
+      }
+      if (!row.shift)
+        sawPlain = true;
+      label.append(variantRow(row));
+    }
     return;
   }
 
-  label.textContent = legendText(name);
-  fitKey(label, width, height);
+  const arrow = keyArrows[name];
+  label.textContent = arrow || name;
+  label.style.fontSize = "22px";
 }
 
-function fitKey(label, width, height) {
-  const maxSize = Math.max(11, Math.min(height * 0.72, 26));
-  const minSize = 8;
-  let low = minSize;
-  let high = maxSize;
-  let best = minSize;
-  label.style.fontSize = `${maxSize}px`;
-  if (label.scrollWidth <= width && label.scrollHeight <= height) {
-    label.style.fontSize = `${maxSize}px`;
+function variantRow(row) {
+  const line = document.createElement("div");
+  line.className = "variant";
+
+  if (row.shift || row.langs.length) {
+    const caption = document.createElement("span");
+    caption.className = "variant-label";
+    if (row.shift) {
+      const icon = document.createElement("img");
+      icon.className = "shift-icon";
+      icon.src = "shift.svg";
+      icon.alt = "";
+      icon.draggable = false;
+      icon.addEventListener("load", () => drawLeaders());
+      caption.append(icon);
+    }
+    if (row.langs.length)
+      caption.append(document.createTextNode(row.langs.join(" ")));
+    line.append(caption);
+  }
+
+  const value = document.createElement("span");
+  value.className = "variant-value";
+  value.textContent = row.value;
+  line.append(value);
+  return line;
+}
+
+function buttonCenter(pad) {
+  const box = pad.getBoundingClientRect();
+  return {
+    x: box.left + box.width / 2,
+    y: box.top + box.height / 2,
+  };
+}
+
+function labelAnchor(label, side) {
+  const box = label.getBoundingClientRect();
+  return {
+    x: side === "front" ? box.right : box.left,
+    y: box.top + box.height / 2,
+  };
+}
+
+function setLeader(line, from, to) {
+  if (!line || !from || !to) {
+    if (line)
+      line.setAttribute("hidden", "");
     return;
   }
 
-  for (let step = 0; step < 12; step += 1) {
-    const mid = (low + high) / 2;
-    label.style.fontSize = `${mid}px`;
-    if (label.scrollWidth <= width + 0.5 && label.scrollHeight <= height + 0.5) {
-      best = mid;
-      low = mid;
-    } else {
-      high = mid;
-    }
-  }
+  const origin = mouse.getBoundingClientRect();
+  line.removeAttribute("hidden");
+  line.setAttribute("x1", String(from.x - origin.left));
+  line.setAttribute("y1", String(from.y - origin.top));
+  line.setAttribute("x2", String(to.x - origin.left));
+  line.setAttribute("y2", String(to.y - origin.top));
+}
 
-  label.style.fontSize = `${best}px`;
+function drawLeaders() {
+  const frontName = lastState.front && lastState.front.name;
+  const rearName = lastState.rear && lastState.rear.name;
+  if (frontName && mouseFront && !frontKey.hidden)
+    setLeader(frontLeader, buttonCenter(mouseFront), labelAnchor(frontKey, "front"));
+  else
+    setLeader(frontLeader, null, null);
+
+  if (rearName && mouseRear && !rearKey.hidden)
+    setLeader(rearLeader, buttonCenter(mouseRear), labelAnchor(rearKey, "rear"));
+  else
+    setLeader(rearLeader, null, null);
 }
 
 function render(state) {
@@ -106,8 +176,10 @@ function render(state) {
   const rearName = lastState.rear && lastState.rear.name;
   markSide(mouseFront, capture === "front");
   markSide(mouseRear, capture === "rear");
-  placeKey(frontKey, mouseFront, frontName);
-  placeKey(rearKey, mouseRear, rearName);
+  placeKey(frontKey, frontName);
+  placeKey(rearKey, rearName);
+  drawLeaders();
+  requestAnimationFrame(drawLeaders);
 }
 
 function send(target) {
@@ -134,9 +206,9 @@ function bindSide(pad, target, title) {
 async function loadMouse() {
   const response = await fetch("mouse.svg");
   const svgText = await response.text();
-  mouse.querySelector("svg")?.remove();
-  mouse.insertAdjacentHTML("afterbegin", svgText);
-  const svg = mouse.querySelector("svg");
+  mouse.querySelector("svg:not(#leaders)")?.remove();
+  mouse.insertAdjacentHTML("beforeend", svgText);
+  const svg = mouse.querySelector("svg:not(#leaders)");
   if (!svg)
     return;
 
@@ -160,7 +232,55 @@ reset.addEventListener("click", () => {
   window.chrome.webview.postMessage({ type: "reset" });
 });
 
+function setUpdateButtonsBusy(busy) {
+  checkUpdate.disabled = busy;
+  checkUpdate.textContent = busy ? "Проверка…" : "Проверить обновления";
+}
+
+function showUpdateUi(data) {
+  updatePanel.hidden = !data.visible;
+  if (!data.visible)
+    return;
+
+  updateTitle.textContent = data.title || "Обновление";
+  updateStatus.textContent = data.status || "";
+  const showProgress = !!data.showProgress;
+  updateProgress.hidden = !showProgress;
+  updateProgressBar.style.width = `${Math.max(0, Math.min(100, data.progress || 0))}%`;
+  updatePrimary.hidden = !data.primary;
+  updateSecondary.hidden = !data.secondary;
+  updatePrimary.textContent = data.primary || "";
+  updateSecondary.textContent = data.secondary || "";
+}
+
+function postUpdate(type) {
+  if (!window.chrome || !window.chrome.webview)
+    return;
+  window.chrome.webview.postMessage({ type });
+}
+
+checkUpdate.addEventListener("click", () => {
+  if (!window.chrome || !window.chrome.webview || checkUpdate.disabled)
+    return;
+  setUpdateButtonsBusy(true);
+  postUpdate("checkUpdates");
+});
+
+updatePrimary.addEventListener("click", () => postUpdate("updatePrimary"));
+updateSecondary.addEventListener("click", () => postUpdate("updateSecondary"));
+
 if (window.chrome && window.chrome.webview)
-  window.chrome.webview.addEventListener("message", (event) => render(event.data));
+  window.chrome.webview.addEventListener("message", (event) => {
+    const data = event.data || {};
+    if (data.type === "updateUi") {
+      showUpdateUi(data);
+      return;
+    }
+    if (data.type === "updatesChecked") {
+      setUpdateButtonsBusy(false);
+      return;
+    }
+    render(data);
+  });
 
 loadMouse();

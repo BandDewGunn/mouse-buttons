@@ -9,6 +9,19 @@ internal static class KeySender
 
     public static void KeyUp(KeyBinding binding) => Send(binding, up: true);
 
+    public static void ChordDown(KeyBinding binding)
+    {
+        foreach (var key in binding.Sequence)
+            KeyDown(key);
+    }
+
+    public static void ChordUp(KeyBinding binding)
+    {
+        var keys = binding.Sequence;
+        for (var i = keys.Count - 1; i >= 0; i--)
+            KeyUp(keys[i]);
+    }
+
     private static void Send(KeyBinding binding, bool up)
     {
         var pause = !binding.Extended && binding.ScanCode == 0x45;

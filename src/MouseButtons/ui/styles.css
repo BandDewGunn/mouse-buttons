@@ -26,7 +26,7 @@ body {
   grid-template-columns: 1fr;
 }
 
-#reset {
+#check-update {
   display: flex;
   align-items: center;
   justify-content: center;
@@ -42,9 +42,95 @@ body {
   cursor: pointer;
 }
 
-#reset:hover {
+#check-update:hover {
   background: rgba(255, 255, 255, 0.045);
   color: var(--paper);
+}
+
+#check-update:disabled {
+  cursor: default;
+  color: rgba(255, 255, 255, 0.42);
+}
+
+#update-panel {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: rgba(0, 0, 0, 0.72);
+}
+
+#update-panel[hidden] {
+  display: none;
+}
+
+#update-card {
+  box-sizing: border-box;
+  width: min(420px, calc(100% - 48px));
+  padding: 20px 22px 18px;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+  background: #000;
+}
+
+#update-title {
+  margin: 0 0 10px;
+  color: #ffffff;
+  font: 600 18px/1.2 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}
+
+#update-status {
+  color: rgba(255, 255, 255, 0.82);
+  font: 600 14px/1.4 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+}
+
+#update-progress {
+  margin-top: 16px;
+  height: 8px;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.28);
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.06);
+}
+
+#update-progress[hidden] {
+  display: none;
+}
+
+#update-progress-bar {
+  width: 0;
+  height: 100%;
+  background: #ffffff;
+}
+
+#update-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 18px;
+}
+
+#update-actions button {
+  min-width: 96px;
+  height: 34px;
+  padding: 0 14px;
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  background: #000;
+  color: #ffffff;
+  font: 600 14px/1 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  cursor: pointer;
+}
+
+#update-actions button[hidden] {
+  display: none;
+}
+
+#update-primary {
+  background: #ffffff;
+  color: #000000;
 }
 
 #mouse {
@@ -54,21 +140,66 @@ body {
   display: block;
 }
 
+#captions {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: start;
+  padding: 8px 28px 0;
+  box-sizing: border-box;
+  pointer-events: none;
+}
+
+#reset {
+  justify-self: center;
+  align-self: start;
+  box-sizing: border-box;
+  min-height: 32px;
+  margin: 0;
+  padding: 4px 10px;
+  border: 2px solid #e23b3b;
+  border-radius: 8px;
+  background: #000;
+  color: #e23b3b;
+  font: 600 13px/1 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  letter-spacing: 0.01em;
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+#reset:hover {
+  background: rgba(226, 59, 59, 0.16);
+  color: #ff5a5a;
+  border-color: #ff5a5a;
+}
+
 .mouse-key[hidden] {
-  display: none;
+  visibility: hidden;
+  border-color: transparent;
+  background: transparent;
 }
 
 .mouse-key {
-  position: absolute;
   display: flex;
   align-items: center;
   justify-content: center;
+  box-sizing: border-box;
+  max-width: 42%;
+  min-height: 42px;
   margin: 0;
-  padding: 0;
+  padding: 6px 10px;
   overflow: hidden;
+  border: 2px solid #ffffff;
+  border-radius: 8px;
+  background: #000;
   color: #ffffff;
   font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
   font-weight: 600;
+  font-size: 22px;
   line-height: 1;
   letter-spacing: 0;
   white-space: nowrap;
@@ -77,12 +208,94 @@ body {
   transform: none;
 }
 
+.mouse-key.stacked {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 4px;
+  min-width: 72px;
+  padding: 8px 10px;
+}
+
+.variant {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  white-space: nowrap;
+}
+
+.variant-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: #9a9a9a;
+  font-size: 12px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+}
+
+.variant-value {
+  margin-left: auto;
+  color: #ffffff;
+  font-size: 22px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.mouse-key .shift-icon {
+  display: block;
+  width: 16px;
+  height: 16px;
+}
+
+.variant-split {
+  height: 1px;
+  margin: 2px 0;
+  background: #6e6e6e;
+}
+
+#front-key {
+  justify-self: start;
+}
+
+#rear-key {
+  justify-self: end;
+}
+
+.mouse-key.combo {
+  white-space: normal;
+  font-size: 16px;
+  line-height: 1.2;
+}
+
 .mouse-key img {
   display: block;
+  width: 24px;
+  height: 24px;
   pointer-events: none;
 }
 
-#mouse svg {
+#leaders {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
+}
+
+#leaders line {
+  stroke: #ffffff;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+#leaders line[hidden] {
+  display: none;
+}
+
+#mouse > svg:not(#leaders) {
   width: 100%;
   height: 100%;
   display: block;

@@ -2,6 +2,7 @@ using System.Runtime.InteropServices;
 using System.Text.Json;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
+using MouseButtons.Config;
 using MouseButtons.Hook;
 
 namespace MouseButtons;
@@ -9,7 +10,7 @@ namespace MouseButtons;
 internal sealed class KeyboardForm : Form
 {
     internal const int KeyboardWidth = 1040;
-    internal const int KeyboardHeight = 332;
+    internal const int KeyboardHeight = 384;
     internal const int DesignWidth = KeyboardWidth;
     internal const int DesignHeight = KeyboardHeight;
 
@@ -24,6 +25,8 @@ internal sealed class KeyboardForm : Form
     private bool _sessionActive;
     private bool _preloading;
     private bool _closingForReal;
+    private bool _comboMode;
+    private int _contentHeight = KeyboardHeight;
 
     public KeyboardForm()
     {
@@ -43,7 +46,13 @@ internal sealed class KeyboardForm : Form
 
     public event Action<uint, bool>? KeyChosen;
 
+    public event Action<IReadOnlyList<(uint ScanCode, bool Extended)>>? ComboChosen;
+
+    public event Action<bool>? ComboModeChanged;
+
     public event Action? Cancelled;
+
+    public bool ComboMode => _comboMode;
 
     protected override void OnHandleCreated(EventArgs e)
     {
@@ -72,6 +81,7 @@ internal sealed class KeyboardForm : Form
     public void Present(IWin32Window owner)
     {
         _chosen = false;
+        _comboMode = false;
         _sessionActive = true;
         _preloading = false;
         Preload();
@@ -80,6 +90,19 @@ internal sealed class KeyboardForm : Form
         ApplyDesignSize();
         CenterOnScreen();
         Activate();
+        ResetPicker();
+    }
+
+    public void AddCapturedKey(uint scanCode, bool extended)
+    {
+        var binding = UsKeyNames.FromScan(scanCode, extended);
+        PostToUi(new
+        {
+            type = "physicalKey",
+            scanCode,
+            extended,
+            name = binding.Name,
+        });
     }
 
     public void Dismiss()
@@ -157,7 +180,7 @@ internal sealed class KeyboardForm : Form
 
         var target = new Size(
             (int)Math.Round(DesignWidth * scale),
-            (int)Math.Round(DesignHeight * scale));
+            (int)Math.Round(_contentHeight * scale));
         if (ClientSize == target && MinimumSize == Size && MaximumSize == Size)
             return;
 
@@ -250,8 +273,12 @@ internal sealed class KeyboardForm : Form
         core.WebMessageReceived += OnWebMessage;
         core.NavigationCompleted += (_, args) =>
         {
-            if (args.IsSuccess)
-                FinishPreload();
+            if (!args.IsSuccess)
+                return;
+
+            FinishPreload();
+            if (_sessionActive)
+                ResetPicker();
         };
         core.Navigate("https://app.local/keyboard.html");
     }
@@ -265,20 +292,127 @@ internal sealed class KeyboardForm : Form
             if (!root.TryGetProperty("type", out var type))
                 return;
 
-            if (type.GetString() != "key")
-                return;
-            if (!root.TryGetProperty("scanCode", out var scanProperty))
-                return;
-            if (!scanProperty.TryGetUInt32(out var scanCode))
-                return;
-
-            var extended = root.TryGetProperty("extended", out var extendedProperty)
-                && extendedProperty.ValueKind == JsonValueKind.True;
-            _chosen = true;
-            KeyChosen?.Invoke(scanCode, extended);
+            switch (type.GetString())
+            {
+                case "key":
+                    AcceptSingleKey(root);
+                    break;
+                case "comboMode":
+                    SetComboMode(root);
+                    break;
+                case "combo":
+                    AcceptCombo(root);
+                    break;
+                case "size":
+                    AcceptSize(root);
+                    break;
+            }
         }
         catch (JsonException)
         {
         }
+    }
+
+    private void AcceptSingleKey(JsonElement root)
+    {
+        if (!TryReadKey(root, out var scanCode, out var extended))
+            return;
+
+        _chosen = true;
+        KeyChosen?.Invoke(scanCode, extended);
+    }
+
+    private void SetComboMode(JsonElement root)
+    {
+        var enabled = root.TryGetProperty("enabled", out var enabledProperty)
+            && enabledProperty.ValueKind == JsonValueKind.True;
+        if (_comboMode == enabled)
+            return;
+
+        _comboMode = enabled;
+        ComboModeChanged?.Invoke(enabled);
+    }
+
+    private void AcceptCombo(JsonElement root)
+    {
+        if (!root.TryGetProperty("keys", out var keysProperty) || keysProperty.ValueKind != JsonValueKind.Array)
+            return;
+
+        var keys = new List<(uint ScanCode, bool Extended)>();
+        foreach (var item in keysProperty.EnumerateArray())
+        {
+            if (!TryReadKey(item, out var scanCode, out var extended))
+                return;
+            if (keys.Any(key => key.ScanCode == scanCode && key.Extended == extended))
+                return;
+            keys.Add((scanCode, extended));
+        }
+
+        if (keys.Count < 2 || keys.Count > KeyBinding.MaxComboKeys)
+            return;
+
+        _chosen = true;
+        ComboChosen?.Invoke(keys);
+    }
+
+    private static bool TryReadKey(JsonElement root, out uint scanCode, out bool extended)
+    {
+        scanCode = 0;
+        extended = false;
+        if (!root.TryGetProperty("scanCode", out var scanProperty))
+            return false;
+        if (!scanProperty.TryGetUInt32(out scanCode))
+            return false;
+
+        extended = root.TryGetProperty("extended", out var extendedProperty)
+            && extendedProperty.ValueKind == JsonValueKind.True;
+        return true;
+    }
+
+    private void AcceptSize(JsonElement root)
+    {
+        if (!root.TryGetProperty("height", out var heightProperty) || !heightProperty.TryGetInt32(out var cssHeight))
+            return;
+        var cssWidth = DesignWidth;
+        if (root.TryGetProperty("width", out var widthProperty) && widthProperty.TryGetInt32(out var reportedWidth) && reportedWidth > 0)
+            cssWidth = reportedWidth;
+
+        var designHeight = cssWidth == DesignWidth
+            ? cssHeight
+            : (int)Math.Round(cssHeight * (DesignWidth / (double)cssWidth));
+        if (designHeight < KeyboardHeight)
+            designHeight = KeyboardHeight;
+        if (_contentHeight == designHeight)
+            return;
+
+        _contentHeight = designHeight;
+        var top = Top;
+        ApplyDesignSize();
+        if (_sessionActive)
+            KeepOnScreen(top);
+    }
+
+    private void KeepOnScreen(int top)
+    {
+        var screen = Screen.FromHandle(Handle).WorkingArea;
+        var left = screen.Left + (screen.Width - Width) / 2;
+        if (top + Height > screen.Bottom)
+            top = screen.Bottom - Height;
+        if (top < screen.Top)
+            top = screen.Top;
+        Location = new Point(left, top);
+    }
+
+    private void ResetPicker()
+    {
+        _comboMode = false;
+        _contentHeight = KeyboardHeight;
+        ApplyDesignSize();
+        PostToUi(new { type = "reset" });
+    }
+
+    private void PostToUi(object payload)
+    {
+        _web.CoreWebView2?.PostWebMessageAsJson(JsonSerializer.Serialize(payload));
     }
 }

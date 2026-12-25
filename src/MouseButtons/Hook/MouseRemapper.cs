@@ -39,13 +39,13 @@ internal sealed class MouseRemapper : IDisposable
     {
         if (_heldFront is not null)
         {
-            KeySender.KeyUp(_heldFront);
+            KeySender.ChordUp(_heldFront);
             _heldFront = null;
         }
 
         if (_heldRear is not null)
         {
-            KeySender.KeyUp(_heldRear);
+            KeySender.ChordUp(_heldRear);
             _heldRear = null;
         }
     }
@@ -78,7 +78,7 @@ internal sealed class MouseRemapper : IDisposable
             if (assigned is null)
                 return NativeMethods.CallNextHookEx(_hook, code, wParam, lParam);
 
-            KeySender.KeyDown(assigned);
+            KeySender.ChordDown(assigned);
             if (front)
                 _heldFront = assigned;
             else
@@ -90,7 +90,7 @@ internal sealed class MouseRemapper : IDisposable
         if (release is null)
             return NativeMethods.CallNextHookEx(_hook, code, wParam, lParam);
 
-        KeySender.KeyUp(release);
+        KeySender.ChordUp(release);
         if (front)
             _heldFront = null;
         else

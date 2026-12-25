@@ -7,11 +7,31 @@
 </head>
 <body>
   <div id="mouse">
-    <div id="front-key" class="mouse-key" hidden></div>
-    <div id="rear-key" class="mouse-key" hidden></div>
+    <div id="captions">
+      <div id="front-key" class="mouse-key" hidden></div>
+      <button id="reset" type="button">Сброс</button>
+      <div id="rear-key" class="mouse-key" hidden></div>
+    </div>
+    <svg id="leaders" aria-hidden="true">
+      <line id="front-leader" hidden></line>
+      <line id="rear-leader" hidden></line>
+    </svg>
   </div>
   <div id="bar">
-    <button id="reset" type="button">Сброс</button>
+    <button id="check-update" type="button">Проверить обновления</button>
+  </div>
+  <div id="update-panel" hidden>
+    <div id="update-card">
+      <div id="update-title">Обновление</div>
+      <div id="update-status"></div>
+      <div id="update-progress" hidden>
+        <div id="update-progress-bar"></div>
+      </div>
+      <div id="update-actions">
+        <button id="update-secondary" type="button" hidden>Позже</button>
+        <button id="update-primary" type="button" hidden>Обновить</button>
+      </div>
+    </div>
   </div>
   <script src="key-legends.js"></script>
   <script src="app.js"></script>

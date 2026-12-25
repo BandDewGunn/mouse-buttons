@@ -9,6 +9,13 @@ internal sealed class KeyCapture : IDisposable
     private readonly HookProc _proc;
     private nint _hook;
     private int _settled;
+    private volatile bool _comboMode;
+
+    public bool ComboMode
+    {
+        get => _comboMode;
+        set => _comboMode = value;
+    }
 
     public KeyCapture()
     {
@@ -51,7 +58,7 @@ internal sealed class KeyCapture : IDisposable
         if (!isDown || (data.Flags & NativeMethods.LlkfUp) != 0)
             return 1;
 
-        if (Interlocked.Exchange(ref _settled, 1) == 1)
+        if (!_comboMode && Interlocked.Exchange(ref _settled, 1) == 1)
             return 1;
 
         if (data.VirtualKey == 0x1B)

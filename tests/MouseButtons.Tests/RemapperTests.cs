@@ -36,6 +36,64 @@ public class BindingStoreTests
     }
 
     [Fact]
+    public void Set_RoundTripsCombo()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "mouse-buttons-tests", Guid.NewGuid().ToString("N"), "bindings.json");
+        var store = new BindingStore(path);
+        store.Set(Side.Front, KeyBinding.FromKeys(
+        [
+            new KeyBinding { ScanCode = 0x1D, Extended = false, Name = "Left Ctrl" },
+            new KeyBinding { ScanCode = 0x2E, Extended = false, Name = "C" },
+        ]));
+
+        var loaded = new BindingStore(path);
+
+        Assert.Equal("Left Ctrl + C", loaded.Current.Front!.Name);
+        Assert.Equal(2, loaded.Current.Front.Sequence.Count);
+        Assert.Equal(0x1D, loaded.Current.Front.Sequence[0].ScanCode);
+        Assert.Equal("C", loaded.Current.Front.Sequence[1].Name);
+        Assert.Null(loaded.Current.Front.Sequence[0].Keys);
+    }
+
+    [Fact]
+    public void Set_RoundTripsMaxCombo()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "mouse-buttons-tests", Guid.NewGuid().ToString("N"), "bindings.json");
+        var store = new BindingStore(path);
+        var keys = Enumerable.Range(0, KeyBinding.MaxComboKeys)
+            .Select(index => new KeyBinding { ScanCode = index + 1, Extended = false, Name = "K" + index })
+            .ToArray();
+        store.Set(Side.Front, KeyBinding.FromKeys(keys));
+
+        var loaded = new BindingStore(path);
+
+        Assert.Equal(32, KeyBinding.MaxComboKeys);
+        Assert.Equal(32, loaded.Current.Front!.Sequence.Count);
+        Assert.Equal("K0 + K1", loaded.Current.Front.Name[..7]);
+        Assert.Equal("K31", loaded.Current.Front.Sequence[31].Name);
+    }
+
+    [Fact]
+    public void LegacySingleKeyJson_StillLoads()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mouse-buttons-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "bindings.json");
+        File.WriteAllText(path, """
+            {
+              "front": { "scanCode": 30, "extended": false, "name": "A" }
+            }
+            """);
+
+        var store = new BindingStore(path);
+
+        Assert.Equal("A", store.Current.Front!.Name);
+        Assert.Equal(0x1E, store.Current.Front.ScanCode);
+        Assert.Single(store.Current.Front.Sequence);
+        Assert.Null(store.Current.Front.Keys);
+    }
+
+    [Fact]
     public void Clear_RestoresDefaults()
     {
         var path = Path.Combine(Path.GetTempPath(), "mouse-buttons-tests", Guid.NewGuid().ToString("N"), "bindings.json");
@@ -185,9 +243,9 @@ public class KeyboardWindowTests
     public void KeyboardArt_FitsEscAndFunctionKeys()
     {
         Assert.Equal(1040, KeyboardForm.KeyboardWidth);
-        Assert.Equal(332, KeyboardForm.KeyboardHeight);
+        Assert.Equal(384, KeyboardForm.KeyboardHeight);
         Assert.Equal(1040, KeyboardForm.DesignWidth);
-        Assert.Equal(332, KeyboardForm.DesignHeight);
+        Assert.Equal(384, KeyboardForm.DesignHeight);
     }
 }
 
