@@ -61,4 +61,4 @@ mousebuttons uninstall
 
 ## Релиз
 
-Установка и обновление берут архив `MouseButtons-win-x64.zip` из последнего GitHub Release. Release собирается workflow при пуше тега `v*`, например `v3.0.0`.
+Установка и обновление берут архив `MouseButtons-win-x64.zip` из последнего GitHub Release. Release собирается workflow при пуше тега `v*`, например `v4.0.0`.

@@ -2,7 +2,7 @@
 
 #define MyAppName "Кнопки мыши"
 #ifndef MyAppVersion
-  #define MyAppVersion "3.0.0"
+  #define MyAppVersion "4.0.0"
 #endif
 #define MyAppExeName "MouseButtons.exe"
 #define MyAppId "{{7E4C1A2B-5F83-4D19-9A6E-2B8C0D4F11A3}"
@@ -19,6 +19,7 @@ OutputBaseFilename=MouseButtons-Setup
 Compression=lzma
 SolidCompression=yes
 WizardStyle=modern
+SetupIconFile=..\src\MouseButtons\app.ico
 UninstallDisplayIcon={app}\{#MyAppExeName}
 ArchitecturesAllowed=x64compatible
 ArchitecturesInstallIn64BitMode=x64compatible

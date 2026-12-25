@@ -133,7 +133,4 @@ internal static partial class NativeMethods
 
     [DllImport("dwmapi.dll")]
     internal static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
-
-    [DllImport("user32.dll")]
-    internal static extern bool DestroyIcon(nint handle);
 }
