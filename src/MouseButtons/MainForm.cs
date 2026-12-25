@@ -17,6 +17,7 @@ internal sealed class MainForm : Form
     };
 
     private KeyCapture? _capture;
+    private KeyboardForm? _keyboard;
     private Side? _captureSide;
     private bool _exiting;
     private bool _pageReady;
@@ -26,16 +27,17 @@ internal sealed class MainForm : Form
     {
         _store = store;
         AutoScaleMode = AutoScaleMode.None;
-        ClientSize = new Size(600, 300);
+        ClientSize = new Size(900, 450);
         FormBorderStyle = FormBorderStyle.FixedSingle;
         MaximizeBox = false;
         MinimizeBox = false;
         StartPosition = FormStartPosition.CenterScreen;
-        Text = "Кнопки мыши";
+        Text = "Кнопки мыши " + AppVersion.Current;
         BackColor = Color.Black;
         Icon = AppIcon.Create();
         Controls.Add(_web);
         _ = Handle;
+        BeginInvoke(EnsureKeyboard);
     }
 
     public void Present()
@@ -49,7 +51,11 @@ internal sealed class MainForm : Form
         Activate();
     }
 
-    public void PrepareToClose() => _exiting = true;
+    public void PrepareToClose()
+    {
+        _exiting = true;
+        _keyboard?.CloseForExit();
+    }
 
     protected override void OnHandleCreated(EventArgs e)
     {
@@ -80,8 +86,8 @@ internal sealed class MainForm : Form
         const int wmClose = 0x0010;
         if (m.Msg == wmClose && !_exiting)
         {
-            Hide();
             EndCapture();
+            Hide();
             return;
         }
 
@@ -100,7 +106,7 @@ internal sealed class MainForm : Form
         if (scale < 1f)
             scale = 1f;
 
-        var target = new Size((int)Math.Round(600 * scale), (int)Math.Round(300 * scale));
+        var target = new Size((int)Math.Round(900 * scale), (int)Math.Round(450 * scale));
         if (ClientSize == target && MinimumSize == Size && MaximumSize == Size)
             return;
 
@@ -230,8 +236,11 @@ internal sealed class MainForm : Form
 
     private void BeginCapture(Side side)
     {
-        if (_captureSide == side && _capture is not null)
+        if (_captureSide == side && _keyboard is not null)
+        {
+            _keyboard.Activate();
             return;
+        }
 
         EndCapture();
         _captureSide = side;
@@ -240,12 +249,7 @@ internal sealed class MainForm : Form
         {
             if (!ReferenceEquals(_capture, capture))
                 return;
-            var chosen = _captureSide;
-            var binding = UsKeyNames.FromScan(scanCode, extended);
-            EndCapture();
-            if (chosen is Side saved)
-                _store.Set(saved, binding);
-            PostState();
+            AssignCaptured(scanCode, extended);
         };
         capture.Cancelled += () =>
         {
@@ -255,6 +259,46 @@ internal sealed class MainForm : Form
             PostState();
         };
         _capture = capture;
+        ShowKeyboard();
+        PostState();
+    }
+
+    private void ShowKeyboard()
+    {
+        EnsureKeyboard();
+        _keyboard!.Present(this);
+    }
+
+    private void EnsureKeyboard()
+    {
+        if (_keyboard is not null)
+            return;
+
+        var keyboard = new KeyboardForm();
+        keyboard.KeyChosen += (scanCode, extended) =>
+        {
+            if (!ReferenceEquals(_keyboard, keyboard))
+                return;
+            AssignCaptured(scanCode, extended);
+        };
+        keyboard.Cancelled += () =>
+        {
+            if (!ReferenceEquals(_keyboard, keyboard))
+                return;
+            EndCapture();
+            PostState();
+        };
+        _keyboard = keyboard;
+        keyboard.Preload();
+    }
+
+    private void AssignCaptured(uint scanCode, bool extended)
+    {
+        var chosen = _captureSide;
+        var binding = UsKeyNames.FromScan(scanCode, extended);
+        EndCapture();
+        if (chosen is Side saved)
+            _store.Set(saved, binding);
         PostState();
     }
 
@@ -263,6 +307,12 @@ internal sealed class MainForm : Form
         _captureSide = null;
         _capture?.Dispose();
         _capture = null;
+        CloseKeyboard();
+    }
+
+    private void CloseKeyboard()
+    {
+        _keyboard?.Dismiss();
     }
 
     private void PostState()

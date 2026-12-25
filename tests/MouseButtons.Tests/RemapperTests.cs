@@ -1,4 +1,5 @@
 using System.Runtime.InteropServices;
+using MouseButtons;
 using MouseButtons.Config;
 using MouseButtons.Hook;
 
@@ -102,6 +103,91 @@ public class KeyNameTests
         var binding = UsKeyNames.FromScan(0x4B, true);
 
         Assert.Equal("Left", binding.Name);
+    }
+
+    [Fact]
+    public void Pause_IsNamedPause()
+    {
+        var binding = UsKeyNames.FromScan(0x45, false);
+
+        Assert.Equal("Pause", binding.Name);
+        Assert.False(binding.Extended);
+    }
+
+    [Fact]
+    public void PrintScreen_UsesExtendedScan()
+    {
+        var binding = UsKeyNames.FromScan(0x37, true);
+
+        Assert.Equal("Print Screen", binding.Name);
+        Assert.True(binding.Extended);
+    }
+
+    [Fact]
+    public void Escape_CanBeAssignedFromScan()
+    {
+        var binding = UsKeyNames.FromScan(0x01, false);
+
+        Assert.Equal("Esc", binding.Name);
+        Assert.Equal(0x01, binding.ScanCode);
+        Assert.False(binding.Extended);
+    }
+
+    [Fact]
+    public void NumpadDivide_UsesExtendedScan()
+    {
+        var binding = UsKeyNames.FromScan(0x35, true);
+
+        Assert.Equal("Num /", binding.Name);
+        Assert.True(binding.Extended);
+    }
+
+    [Fact]
+    public void NumpadSeven_IsNamedNum7()
+    {
+        var binding = UsKeyNames.FromScan(0x47, false);
+
+        Assert.Equal("Num 7", binding.Name);
+        Assert.False(binding.Extended);
+    }
+
+    [Fact]
+    public void NumLock_UsesExtendedScan()
+    {
+        var binding = UsKeyNames.FromScan(0x45, true);
+
+        Assert.Equal("Num Lock", binding.Name);
+        Assert.True(binding.Extended);
+    }
+
+    [Fact]
+    public void VolumeUp_UsesExtendedScan()
+    {
+        var binding = UsKeyNames.FromScan(0x2E, true);
+
+        Assert.Equal("Volume Up", binding.Name);
+        Assert.True(binding.Extended);
+    }
+
+    [Fact]
+    public void VolumeDown_UsesExtendedScan()
+    {
+        var binding = UsKeyNames.FromScan(0x30, true);
+
+        Assert.Equal("Volume Down", binding.Name);
+        Assert.True(binding.Extended);
+    }
+}
+
+public class KeyboardWindowTests
+{
+    [Fact]
+    public void KeyboardArt_FitsEscAndFunctionKeys()
+    {
+        Assert.Equal(1040, KeyboardForm.KeyboardWidth);
+        Assert.Equal(332, KeyboardForm.KeyboardHeight);
+        Assert.Equal(1040, KeyboardForm.DesignWidth);
+        Assert.Equal(332, KeyboardForm.DesignHeight);
     }
 }
 

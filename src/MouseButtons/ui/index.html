@@ -6,12 +6,14 @@
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
-  <div id="bar">
-    <button id="front" type="button">Вперёд</button>
-    <button id="reset" type="button">Сброс</button>
-    <button id="rear" type="button">Назад</button>
+  <div id="mouse">
+    <div id="front-key" class="mouse-key" hidden></div>
+    <div id="rear-key" class="mouse-key" hidden></div>
   </div>
-  <img id="mouse" src="mouse.svg" alt="">
+  <div id="bar">
+    <button id="reset" type="button">Сброс</button>
+  </div>
+  <script src="key-legends.js"></script>
   <script src="app.js"></script>
 </body>
 </html>

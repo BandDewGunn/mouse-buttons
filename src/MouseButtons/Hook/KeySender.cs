@@ -11,10 +11,13 @@ internal static class KeySender
 
     private static void Send(KeyBinding binding, bool up)
     {
-        var flags = NativeMethods.KeyeventfScanCode;
+        var pause = !binding.Extended && binding.ScanCode == 0x45;
+        var numLock = binding.Extended && binding.ScanCode == 0x45;
+        var virtualKey = pause || numLock;
+        var flags = virtualKey ? 0u : NativeMethods.KeyeventfScanCode;
         if (up)
             flags |= NativeMethods.KeyeventfKeyUp;
-        if (binding.Extended)
+        if (binding.Extended && !numLock)
             flags |= NativeMethods.KeyeventfExtendedKey;
 
         var input = new INPUT
@@ -24,8 +27,8 @@ internal static class KeySender
             {
                 Keyboard = new KEYBDINPUT
                 {
-                    VirtualKey = 0,
-                    ScanCode = (ushort)binding.ScanCode,
+                    VirtualKey = pause ? (ushort)0x13 : numLock ? (ushort)0x90 : (ushort)0,
+                    ScanCode = virtualKey ? (ushort)0 : (ushort)binding.ScanCode,
                     Flags = flags,
                 },
             },

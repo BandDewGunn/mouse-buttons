@@ -8,6 +8,66 @@ internal static class UsKeyNames
 
     public static KeyBinding FromScan(uint scanCode, bool extended)
     {
+        if (!extended && scanCode == 0x55)
+        {
+            return new KeyBinding
+            {
+                ScanCode = 0x55,
+                Extended = false,
+                Name = "Fn",
+            };
+        }
+
+        if (!extended && scanCode == 0x45)
+        {
+            return new KeyBinding
+            {
+                ScanCode = 0x45,
+                Extended = false,
+                Name = "Pause",
+            };
+        }
+
+        if (extended && scanCode == 0x45)
+        {
+            return new KeyBinding
+            {
+                ScanCode = 0x45,
+                Extended = true,
+                Name = "Num Lock",
+            };
+        }
+
+        if (extended && scanCode == 0x2E)
+        {
+            return new KeyBinding
+            {
+                ScanCode = 0x2E,
+                Extended = true,
+                Name = "Volume Up",
+            };
+        }
+
+        if (extended && scanCode == 0x30)
+        {
+            return new KeyBinding
+            {
+                ScanCode = 0x30,
+                Extended = true,
+                Name = "Volume Down",
+            };
+        }
+
+        if (!extended && NumpadName(scanCode) is string numpadName)
+        {
+            return new KeyBinding
+            {
+                ScanCode = (int)scanCode,
+                Extended = false,
+                Name = numpadName,
+            };
+        }
+
         EnsureLayout();
         var lookup = extended ? scanCode | 0xE000 : scanCode;
         var virtualKey = NativeMethods.MapVirtualKeyEx(lookup, NativeMethods.MapvkVscToVkEx, _layout);
@@ -24,6 +84,22 @@ internal static class UsKeyNames
             Name = name,
         };
     }
+
+    private static string? NumpadName(uint scanCode) => scanCode switch
+    {
+        0x52 => "Num 0",
+        0x4F => "Num 1",
+        0x50 => "Num 2",
+        0x51 => "Num 3",
+        0x4B => "Num 4",
+        0x4C => "Num 5",
+        0x4D => "Num 6",
+        0x47 => "Num 7",
+        0x48 => "Num 8",
+        0x49 => "Num 9",
+        0x53 => "Num .",
+        _ => null,
+    };
 
     public static string NameForVirtualKey(uint virtualKey)
     {
@@ -56,6 +132,8 @@ internal static class UsKeyNames
             0x91 => "Scroll Lock",
             0x13 => "Pause",
             0x2C => "Print Screen",
+            0xAE => "Volume Down",
+            0xAF => "Volume Up",
             0xA0 => "Left Shift",
             0xA1 => "Right Shift",
             0x10 => "Shift",

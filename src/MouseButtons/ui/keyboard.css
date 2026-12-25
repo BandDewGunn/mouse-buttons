@@ -1,0 +1,276 @@
+:root {
+  color-scheme: dark;
+  --ink: rgba(255, 255, 255, 0.72);
+  --paper: #ffffff;
+  --key: rgba(255, 255, 255, 0.06);
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: #000;
+  color: var(--paper);
+  font-family: "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  overflow: hidden;
+  user-select: none;
+}
+
+body {
+  box-sizing: border-box;
+  padding: 16px;
+}
+
+#frame {
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  padding: 16px;
+  border: 2px solid #ffffff;
+  border-radius: 12px;
+}
+
+#keyboard {
+  position: relative;
+  display: flex;
+  flex-direction: row;
+  gap: 8px;
+  width: 972px;
+  height: 264px;
+  box-sizing: border-box;
+}
+
+#volume {
+  position: absolute;
+  left: 932px;
+  top: 0;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  overflow: hidden;
+  border: 2px solid #ffffff;
+  border-radius: 50%;
+  background: #ffffff;
+}
+
+.volume-half {
+  flex: 1 1 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  background: #0f0f0f;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.volume-half img {
+  width: 12px;
+  height: 12px;
+  display: block;
+  pointer-events: none;
+}
+
+.volume-half:hover {
+  background: #1f1f1f;
+}
+
+.volume-half:active {
+  background: #333333;
+}
+
+#main,
+#nav,
+#numpad {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+#numpad {
+  gap: 0;
+}
+
+.numpad-blank {
+  flex: 0 0 48px;
+  height: 48px;
+}
+
+#numpad-keys {
+  display: grid;
+  grid-template-columns: repeat(4, 40px);
+  grid-template-rows: repeat(5, 40px);
+  gap: 4px;
+}
+
+.key.plus,
+.key.numenter {
+  height: 84px;
+  grid-row: span 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.key.numzero {
+  flex-basis: 84px;
+  width: 84px;
+  grid-column: span 2;
+}
+
+#fn-row,
+#sys-row {
+  margin-bottom: 4px;
+}
+
+.key-spacer,
+.nav-blank {
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+}
+
+.nav-blank {
+  width: 128px;
+}
+
+.row {
+  display: flex;
+  gap: 4px;
+}
+
+.key {
+  flex: 0 0 40px;
+  box-sizing: border-box;
+  width: 40px;
+  height: 40px;
+  margin: 0;
+  padding: 0;
+  border: 2px solid #ffffff;
+  border-radius: 5px;
+  background: var(--key);
+  color: var(--ink);
+  font: 600 12px/1 "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  letter-spacing: 0;
+  cursor: pointer;
+}
+
+.key.backspace { flex-basis: 84px; width: 84px; }
+.key.tab,
+.key.backslash { flex-basis: 62px; width: 62px; }
+.key.caps { flex-basis: 74px; width: 74px; }
+.key.enter { flex-basis: 94px; width: 94px; }
+.key.lshift { flex-basis: 96px; width: 96px; }
+.key.rshift { flex-basis: 116px; width: 116px; }
+.key.mod { flex-basis: 52px; width: 52px; }
+.key.space { flex-basis: 264px; width: 264px; }
+
+.key.caps,
+.key.mod {
+  font-size: 9px;
+  line-height: 1.05;
+  white-space: normal;
+  padding: 0 1px;
+}
+
+.key.nav {
+  font-size: 9px;
+  line-height: 1.05;
+  white-space: nowrap;
+  padding: 0 1px;
+}
+
+.key.numlock {
+  white-space: normal;
+}
+
+.key.arrow {
+  font-size: 18px;
+  line-height: 1;
+}
+
+.key.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+}
+
+.key.icon img {
+  width: 13px;
+  height: 13px;
+  display: block;
+  pointer-events: none;
+}
+
+#fn-row .key:nth-child(2) {
+  margin-left: 44px;
+}
+
+#fn-row .key:nth-child(6),
+#fn-row .key:nth-child(10) {
+  margin-left: 22px;
+}
+
+.key.legend {
+  position: relative;
+  padding: 0;
+}
+
+.key.legend .legend-shift,
+.key.legend .legend-base,
+.key.legend .legend-alt {
+  position: absolute;
+  line-height: 1;
+  pointer-events: none;
+}
+
+.key.legend .legend-shift {
+  top: 2px;
+  left: 2px;
+  right: 2px;
+  text-align: center;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.key.legend .legend-base {
+  left: 4px;
+  bottom: 2px;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.key.legend.pair .legend-base {
+  left: 0;
+  right: 0;
+  text-align: center;
+}
+
+.key.legend.letter .legend-base {
+  top: 3px;
+  bottom: auto;
+  left: 4px;
+  font-size: 14px;
+}
+
+.key.legend .legend-alt {
+  right: 3px;
+  bottom: 2px;
+  font-size: 10px;
+  font-weight: 600;
+}
+
+.key:hover {
+  background: rgba(255, 255, 255, 0.12);
+  color: var(--paper);
+}
+
+.key:active {
+  background: rgba(255, 255, 255, 0.2);
+  color: var(--paper);
+}

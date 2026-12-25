@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <title>Клавиша</title>
+  <link rel="stylesheet" href="keyboard.css">
+</head>
+<body>
+  <div id="frame">
+    <div id="keyboard">
+      <div id="main">
+        <div class="row" id="fn-row"></div>
+        <div class="row" id="num-row"></div>
+        <div class="row" id="tab-row"></div>
+        <div class="row" id="home-row"></div>
+        <div class="row" id="shift-row"></div>
+        <div class="row" id="mod-row"></div>
+      </div>
+      <div id="nav">
+        <div class="row" id="sys-row"></div>
+        <div class="row" id="ins-row"></div>
+        <div class="row" id="del-row"></div>
+        <div class="row nav-blank" aria-hidden="true"></div>
+        <div class="row" id="up-row"></div>
+        <div class="row" id="arrow-row"></div>
+      </div>
+      <div id="numpad">
+        <div class="numpad-blank" aria-hidden="true"></div>
+        <div id="numpad-keys"></div>
+      </div>
+      <div id="volume">
+        <button type="button" class="volume-half" id="volume-up" aria-label="Volume Up">
+          <img src="volume-up.svg" alt="">
+        </button>
+        <button type="button" class="volume-half" id="volume-down" aria-label="Volume Down">
+          <img src="volume-down.svg" alt="">
+        </button>
+      </div>
+    </div>
+  </div>
+  <script src="key-legends.js"></script>
+  <script src="keyboard.js"></script>
+</body>
+</html>
