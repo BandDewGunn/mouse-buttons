@@ -9,7 +9,7 @@
     <ApplicationManifest>app.manifest</ApplicationManifest>
     <ApplicationIcon>app.ico</ApplicationIcon>
     <ApplicationHighDpiMode>PerMonitorV2</ApplicationHighDpiMode>
-    <Version>4.0.0</Version>
+    <Version>4.0.3</Version>
     <AssemblyName>MouseButtons</AssemblyName>
     <RootNamespace>MouseButtons</RootNamespace>
   </PropertyGroup>

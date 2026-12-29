@@ -2,7 +2,7 @@
 
 #define MyAppName "Кнопки мыши"
 #ifndef MyAppVersion
-  #define MyAppVersion "4.0.0"
+  #define MyAppVersion "4.0.3"
 #endif
 #define MyAppExeName "MouseButtons.exe"
 #define MyAppId "{{7E4C1A2B-5F83-4D19-9A6E-2B8C0D4F11A3}"

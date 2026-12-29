@@ -40,12 +40,24 @@ internal sealed class BindingStore
         {
             Front = side == Side.Front ? binding : current.Front,
             Rear = side == Side.Rear ? binding : current.Rear,
+            Swap = current.Swap,
         };
 
         Save(next);
     }
 
-    public void Clear() => Save(new BindingFile());
+    public void SetSwap(bool swap)
+    {
+        var current = _current;
+        Save(new BindingFile
+        {
+            Front = current.Front,
+            Rear = current.Rear,
+            Swap = swap,
+        });
+    }
+
+    public void Clear() => Save(new BindingFile { Swap = _current.Swap });
 
     private void Save(BindingFile next)
     {

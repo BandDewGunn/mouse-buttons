@@ -1,4 +1,6 @@
 const reset = document.getElementById("reset");
+const swap = document.getElementById("swap");
+const swapToggle = document.getElementById("swap-toggle");
 const checkUpdate = document.getElementById("check-update");
 const updatePanel = document.getElementById("update-panel");
 const updateTitle = document.getElementById("update-title");
@@ -31,11 +33,26 @@ const keyArrows = {
 let mouseFront = null;
 let mouseRear = null;
 let lastState = {};
+let frontPressed = false;
+let rearPressed = false;
 
 function markSide(pad, capturing) {
   if (!pad)
     return;
   pad.classList.toggle("capturing", capturing);
+}
+
+function markPressed(pad, pressed) {
+  if (!pad)
+    return;
+  pad.classList.toggle("pressed", pressed);
+}
+
+function renderButtonTest(front, rear) {
+  frontPressed = !!front;
+  rearPressed = !!rear;
+  markPressed(mouseFront, frontPressed);
+  markPressed(mouseRear, rearPressed);
 }
 
 function placeKey(label, name) {
@@ -169,6 +186,10 @@ function drawLeaders() {
     setLeader(rearLeader, null, null);
 }
 
+function setSwap(enabled) {
+  swapToggle.setAttribute("aria-checked", enabled ? "true" : "false");
+}
+
 function render(state) {
   lastState = state || {};
   const capture = lastState.capture || null;
@@ -178,6 +199,7 @@ function render(state) {
   markSide(mouseRear, capture === "rear");
   placeKey(frontKey, frontName);
   placeKey(rearKey, rearName);
+  setSwap(!!lastState.swap);
   drawLeaders();
   requestAnimationFrame(drawLeaders);
 }
@@ -220,6 +242,7 @@ async function loadMouse() {
   bindSide(mouseFront, "front", "Передняя кнопка");
   bindSide(mouseRear, "rear", "Задняя кнопка");
   render(lastState);
+  renderButtonTest(frontPressed, rearPressed);
 }
 
 window.addEventListener("resize", () => render(lastState));
@@ -231,6 +254,16 @@ reset.addEventListener("click", () => {
     return;
   window.chrome.webview.postMessage({ type: "reset" });
 });
+
+function toggleSwap() {
+  const enabled = swapToggle.getAttribute("aria-checked") !== "true";
+  setSwap(enabled);
+  if (!window.chrome || !window.chrome.webview)
+    return;
+  window.chrome.webview.postMessage({ type: "swap", value: enabled });
+}
+
+swap.addEventListener("click", () => toggleSwap());
 
 function setUpdateButtonsBusy(busy) {
   checkUpdate.disabled = busy;
@@ -278,6 +311,10 @@ if (window.chrome && window.chrome.webview)
     }
     if (data.type === "updatesChecked") {
       setUpdateButtonsBusy(false);
+      return;
+    }
+    if (data.type === "buttonTest") {
+      renderButtonTest(data.front, data.rear);
       return;
     }
     render(data);

@@ -93,6 +93,10 @@ internal static partial class NativeMethods
     internal const int DwmwaUseImmersiveDarkMode = 20;
     internal const int DwmwaCaptionColor = 35;
     internal const int DwmwaTextColor = 36;
+    internal const uint GaRoot = 2;
+    internal const uint GaRootOwner = 3;
+    internal const int VkXButton1 = 0x05;
+    internal const int VkXButton2 = 0x06;
 
     [DllImport("user32.dll", SetLastError = true)]
     internal static extern nint SetWindowsHookEx(int idHook, HookProc lpfn, nint hMod, uint threadId);
@@ -133,4 +137,42 @@ internal static partial class NativeMethods
 
     [DllImport("dwmapi.dll")]
     internal static extern int DwmSetWindowAttribute(nint hwnd, int attribute, ref int value, int size);
+
+    [DllImport("user32.dll")]
+    internal static extern nint GetForegroundWindow();
+
+    [DllImport("user32.dll")]
+    internal static extern nint GetParent(nint hWnd);
+
+    [DllImport("user32.dll")]
+    internal static extern nint GetAncestor(nint hwnd, uint gaFlags);
+
+    [DllImport("user32.dll")]
+    internal static extern short GetAsyncKeyState(int vKey);
+
+    internal static bool IsForegroundOwnedBy(nint hwnd)
+    {
+        if (hwnd == 0)
+            return false;
+
+        var foreground = GetForegroundWindow();
+        if (foreground == 0)
+            return false;
+        if (foreground == hwnd)
+            return true;
+        if (GetAncestor(foreground, GaRoot) == hwnd)
+            return true;
+        if (GetAncestor(foreground, GaRootOwner) == hwnd)
+            return true;
+
+        var current = foreground;
+        while (current != 0)
+        {
+            if (current == hwnd)
+                return true;
+            current = GetParent(current);
+        }
+
+        return false;
+    }
 }

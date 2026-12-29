@@ -19,8 +19,9 @@ internal sealed class TrayApplicationContext : ApplicationContext
     {
         var store = new BindingStore();
         UsKeyNames.FromScan(0x1E, false);
-        _remapper = new MouseRemapper(() => store.Current);
         _form = new MainForm(store);
+        _remapper = new MouseRemapper(() => store.Current, () => _form.ButtonTestActive);
+        _remapper.SideButtonChanged += _form.OnSideButtonChanged;
 
         var menu = new ContextMenuStrip();
         menu.Items.Add("Выход", null, (_, _) => Shutdown());
@@ -99,6 +100,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
 
             _showTimer.Stop();
             _showTimer.Dispose();
+            _remapper.SideButtonChanged -= _form.OnSideButtonChanged;
             _remapper.Dispose();
             _notify.Visible = false;
             _notify.Dispose();

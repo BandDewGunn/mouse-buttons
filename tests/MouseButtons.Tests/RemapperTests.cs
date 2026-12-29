@@ -15,6 +15,7 @@ public class BindingStoreTests
 
         Assert.Null(store.Current.Front);
         Assert.Null(store.Current.Rear);
+        Assert.False(store.Current.Swap);
     }
 
     [Fact]
@@ -106,6 +107,43 @@ public class BindingStoreTests
 
         Assert.Null(loaded.Current.Front);
         Assert.Null(loaded.Current.Rear);
+        Assert.False(loaded.Current.Swap);
+    }
+
+    [Fact]
+    public void Swap_RoundTripsAndSurvivesBindingChanges()
+    {
+        var path = Path.Combine(Path.GetTempPath(), "mouse-buttons-tests", Guid.NewGuid().ToString("N"), "bindings.json");
+        var store = new BindingStore(path);
+        store.SetSwap(true);
+        store.Set(Side.Front, new KeyBinding { ScanCode = 0x1E, Extended = false, Name = "A" });
+        store.Clear();
+
+        var loaded = new BindingStore(path);
+
+        Assert.True(loaded.Current.Swap);
+        Assert.Null(loaded.Current.Front);
+        Assert.True(loaded.Current.LogicalFront(physicalFront: false));
+        Assert.False(loaded.Current.LogicalFront(physicalFront: true));
+    }
+
+    [Fact]
+    public void LegacyJson_LeavesSwapOff()
+    {
+        var directory = Path.Combine(Path.GetTempPath(), "mouse-buttons-tests", Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, "bindings.json");
+        File.WriteAllText(path, """
+            {
+              "front": { "scanCode": 30, "extended": false, "name": "A" }
+            }
+            """);
+
+        var store = new BindingStore(path);
+
+        Assert.Equal("A", store.Current.Front!.Name);
+        Assert.False(store.Current.Swap);
+        Assert.True(store.Current.LogicalFront(physicalFront: true));
     }
 
     [Fact]
@@ -256,5 +294,14 @@ public class InputLayoutTests
     {
         var expected = Environment.Is64BitProcess ? 40 : 28;
         Assert.Equal(expected, Marshal.SizeOf<INPUT>());
+    }
+}
+
+public class ButtonTestFocusTests
+{
+    [Fact]
+    public void EmptyHandle_IsNotForeground()
+    {
+        Assert.False(NativeMethods.IsForegroundOwnedBy(0));
     }
 }

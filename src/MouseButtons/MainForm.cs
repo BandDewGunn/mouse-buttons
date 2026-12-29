@@ -23,6 +23,8 @@ internal sealed class MainForm : Form
     private bool _pageReady;
     private bool _webStarted;
     private bool _checkingUpdates;
+    private bool _frontPressed;
+    private bool _rearPressed;
     private TaskCompletionSource<string>? _updateChoice;
 
     public MainForm(BindingStore store)
@@ -40,6 +42,31 @@ internal sealed class MainForm : Form
         Controls.Add(_web);
         _ = Handle;
         BeginInvoke(EnsureKeyboard);
+    }
+
+    public bool ButtonTestActive =>
+        Visible && !IsDisposed && IsHandleCreated && NativeMethods.IsForegroundOwnedBy(Handle);
+
+    public void OnSideButtonChanged(Side side, bool down)
+    {
+        if (IsDisposed)
+            return;
+
+        if (InvokeRequired)
+        {
+            BeginInvoke(() => OnSideButtonChanged(side, down));
+            return;
+        }
+
+        if (down && !ButtonTestActive)
+            return;
+
+        if (side == Side.Front)
+            _frontPressed = down;
+        else
+            _rearPressed = down;
+
+        PostButtonTest();
     }
 
     public void Present()
@@ -89,6 +116,7 @@ internal sealed class MainForm : Form
         if (m.Msg == wmClose && !_exiting)
         {
             EndCapture();
+            ClearButtonTest();
             Hide();
             return;
         }
@@ -96,9 +124,30 @@ internal sealed class MainForm : Form
         base.WndProc(ref m);
     }
 
+    protected override void OnActivated(EventArgs e)
+    {
+        base.OnActivated(e);
+        SyncButtonTestFromHardware();
+    }
+
+    protected override void OnDeactivate(EventArgs e)
+    {
+        base.OnDeactivate(e);
+        if (!ButtonTestActive)
+            ClearButtonTest();
+    }
+
+    protected override void OnVisibleChanged(EventArgs e)
+    {
+        base.OnVisibleChanged(e);
+        if (!Visible)
+            ClearButtonTest();
+    }
+
     protected override void OnFormClosing(FormClosingEventArgs e)
     {
         EndCapture();
+        ClearButtonTest();
         base.OnFormClosing(e);
     }
 
@@ -196,6 +245,7 @@ internal sealed class MainForm : Form
 
             _pageReady = true;
             PostState();
+            PostButtonTest();
         };
         core.Navigate("https://app.local/index.html");
     }
@@ -214,6 +264,15 @@ internal sealed class MainForm : Form
                 EndCapture();
                 _store.Clear();
                 PostState();
+                return;
+            }
+
+            if (type.GetString() == "swap")
+            {
+                var enabled = root.TryGetProperty("value", out var value) && value.ValueKind == JsonValueKind.True;
+                _store.SetSwap(enabled);
+                PostState();
+                SyncButtonTestFromHardware();
                 return;
             }
 
@@ -466,6 +525,46 @@ internal sealed class MainForm : Form
         _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(payload));
     }
 
+    private void SyncButtonTestFromHardware()
+    {
+        if (!ButtonTestActive)
+        {
+            ClearButtonTest();
+            return;
+        }
+
+        var physicalFront = (NativeMethods.GetAsyncKeyState(NativeMethods.VkXButton2) & 0x8000) != 0;
+        var physicalRear = (NativeMethods.GetAsyncKeyState(NativeMethods.VkXButton1) & 0x8000) != 0;
+        var swap = _store.Current.Swap;
+        _frontPressed = swap ? physicalRear : physicalFront;
+        _rearPressed = swap ? physicalFront : physicalRear;
+        PostButtonTest();
+    }
+
+    private void ClearButtonTest()
+    {
+        if (!_frontPressed && !_rearPressed)
+            return;
+
+        _frontPressed = false;
+        _rearPressed = false;
+        PostButtonTest();
+    }
+
+    private void PostButtonTest()
+    {
+        if (!_pageReady || _web.CoreWebView2 is null)
+            return;
+
+        var payload = new
+        {
+            type = "buttonTest",
+            front = _frontPressed,
+            rear = _rearPressed,
+        };
+        _web.CoreWebView2.PostWebMessageAsJson(JsonSerializer.Serialize(payload));
+    }
+
     private void PostState()
     {
         if (!_pageReady || _web.CoreWebView2 is null)
@@ -476,6 +575,7 @@ internal sealed class MainForm : Form
         {
             front = CaptionState(current.Front),
             rear = CaptionState(current.Rear),
+            swap = current.Swap,
             capture = _captureSide switch
             {
                 Side.Front => "front",

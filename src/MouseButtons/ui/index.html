@@ -9,7 +9,6 @@
   <div id="mouse">
     <div id="captions">
       <div id="front-key" class="mouse-key" hidden></div>
-      <button id="reset" type="button">Сброс</button>
       <div id="rear-key" class="mouse-key" hidden></div>
     </div>
     <svg id="leaders" aria-hidden="true">
@@ -18,6 +17,13 @@
     </svg>
   </div>
   <div id="bar">
+    <div id="swap">
+      <span>Поменять кнопки</span>
+      <button id="swap-toggle" type="button" role="switch" aria-checked="false" aria-label="Поменять кнопки">
+        <span></span>
+      </button>
+    </div>
+    <button id="reset" type="button">Сброс</button>
     <button id="check-update" type="button">Проверить обновления</button>
   </div>
   <div id="update-panel" hidden>
